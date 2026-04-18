@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rehab Milestone Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: #1a1a1a;
+    padding: 20px 16px;
+    font-size: 14px;
+  }
+  .header { margin-bottom: 20px; border-bottom: 1px solid #e8e8e5; padding-bottom: 16px; }
+  .title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: #888; }
+  .stats { display: flex; gap: 16px; margin-bottom: 20px; }
+  .stat { text-align: center; flex: 1; background: #f7f7f5; border-radius: 8px; padding: 10px; }
+  .stat-num { font-size: 20px; font-weight: 600; }
+  .stat-num.g { color: #0f7b5c; }
+  .stat-num.b { color: #2563eb; }
+  .stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+  .item { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .dot {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+    border: 1.5px solid #ccc; background: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #aaa; cursor: pointer;
+  }
+  .dot.active { border-color: #2563eb; background: #eff4ff; color: #2563eb; }
+  .dot.done { border-color: #0f7b5c; background: #0f7b5c; color: white; }
+  .card { flex: 1; border: 1px solid #e8e8e5; border-radius: 8px; padding: 12px 14px; }
+  .card.active { border-color: #2563eb; }
+  .card.done { opacity: 0.65; }
+  .card.locked { background: #fafafa; }
+  .row1 { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .ctitle { font-size: 14px; font-weight: 500; }
+  .cnote { font-size: 11px; color: #999; margin-top: 1px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .bd { background: #e0f2ec; color: #0f7b5c; }
+  .ba { background: #eff4ff; color: #2563eb; }
+  .bl { background: #f0f0ee; color: #aaa; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .blabel { font-size: 11px; color: #bbb; width: 44px; }
+  .track { flex: 1; height: 5px; background: #eee; border-radius: 10px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 10px; background: #2563eb; transition: width 0.4s; }
+  .fill.gfill { background: #0f7b5c; }
+  .bval { font-size: 12px; color: #666; min-width: 36px; text-align: right; }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip { font-size: 11px; padding: 3px 9px; border-radius: 20px; border: 1px solid #e0e0dd; color: #888; }
+  .chip.r { background: #e0f2ec; color: #0f7b5c; border-color: transparent; }
+  .edit-row { display: flex; gap: 6px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0ee; }
+  .elabel { font-size: 11px; color: #bbb; }
+  .einput { flex: 1; font-size: 13px; padding: 4px 8px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; color: #1a1a1a; outline: none; }
+  .einput:focus { border-color: #2563eb; background: white; }
+  .ebtn { font-size: 12px; padding: 4px 12px; border: 1px solid #ddd; border-radius: 6px; background: white; color: #1a1a1a; cursor: pointer; }
+  .ebtn:hover { background: #f7f7f5; }
+  .footer { margin-top: 16px; font-size: 11px; color: #bbb; text-align: center; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="title">Rehab milestone tracker</div>
+  <div class="sub" id="sub">Low back pain · 45 y/o male</div>
+</div>
+<div class="stats" id="stats"></div>
+<div id="items"></div>
+<div class="footer" id="footer">Progress saves automatically</div>
+
+<script>
+const DEF = [
+  {id:0,title:"Sitting tolerance",note:"Desk, driving, meals",unit:"min",current:30,targets:[45,60,90],status:"active"},
+  {id:1,title:"Standing tolerance",note:"Kitchen, queuing, daily life",unit:"min",current:5,targets:[10,20,30],status:"active"},
+  {id:2,title:"Walking duration",note:"Continuous, flat ground",unit:"min",current:10,targets:[20,30,60],status:"active"},
+  {id:3,title:"Squat",note:"Goblet or back squat, pain-free",unit:"kg",current:0,targets:[20,40,60],status:"locked"},
+  {id:4,title:"Deadlift",note:"Romanian or conventional, pain-free",unit:"kg",current:0,targets:[40,60,100],status:"locked"},
+  {id:5,title:"Running",note:"Continuous, comfortable pace",unit:"min",current:0,targets:[5,15,30],status:"locked"}
+];
+function load(){try{const s=localStorage.getItem("rtn1");return s?JSON.parse(s):JSON.parse(JSON.stringify(DEF))}catch(e){return JSON.parse(JSON.stringify(DEF))}}
+function save(d){localStorage.setItem("rtn1",JSON.stringify(d));localStorage.setItem("rtn1_ts",new Date().toISOString())}
+let data=load();
+const maxT=d=>d.targets[d.targets.length-1];
+const pct=d=>Math.min(100,Math.round(d.current/maxT(d)*100));
+
+function renderStats(){
+  const done=data.filter(d=>d.status==="done").length;
+  const active=data.filter(d=>d.status==="active").length;
+  const overall=Math.round(data.reduce((a,d)=>a+pct(d),0)/data.length);
+  document.getElementById("stats").innerHTML=`
+    <div class="stat"><div class="stat-num g">${done}/${data.length}</div><div class="stat-lbl">Complete</div></div>
+    <div class="stat"><div class="stat-num b">${active}</div><div class="stat-lbl">In progress</div></div>
+    <div class="stat"><div class="stat-num">${overall}%</div><div class="stat-lbl">Overall</div></div>`;
+  const ts=localStorage.getItem("rtn1_ts");
+  if(ts){const d=new Date(ts);document.getElementById("footer").textContent="Last updated: "+d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+}
+
+function renderItems(){
+  document.getElementById("items").innerHTML=data.map((d,i)=>{
+    const p=pct(d);const isDone=d.status==="done";const isAct=d.status==="active";
+    const bc=isDone?"bd":isAct?"ba":"bl";
+    const bl=isDone?"Complete":isAct?"In progress":"Not started";
+    const dc=isDone?"done":isAct?"active":"";
+    const chips=d.targets.map(t=>`<span class="chip${d.current>=t?" r":""}">${t} ${d.unit}</span>`).join("");
+    const edit=(isDone||isAct)?`<div class="edit-row"><span class="elabel">Update</span><input class="einput" type="number" id="i${d.id}" value="${d.current}" min="0"><button class="ebtn" onclick="upd(${d.id})">Save</button></div>`:"";
+    return`<div class="item">
+      <div class="dot ${dc}" onclick="cyc(${d.id})">${isDone?"✓":i+1}</div>
+      <div class="card ${d.status}">
+        <div class="row1"><div><div class="ctitle">${d.title}</div><div class="cnote">${d.note}</div></div><span class="badge ${bc}">${bl}</span></div>
+        <div class="bar-row"><span class="blabel">Current</span><div class="track"><div class="fill${isDone?" gfill":""}" style="width:${p}%"></div></div><span class="bval">${d.current} ${d.unit}</span></div>
+        <div class="chips">${chips}</div>${edit}
+      </div></div>`;
+  }).join("");
+}
+
+function upd(id){const inp=document.getElementById("i"+id);const v=parseInt(inp.value);if(isNaN(v)||v<0)return;data[id].current=v;if(v>=maxT(data[id]))data[id].status="done";else if(data[id].status==="locked")data[id].status="active";save(data);render()}
+function cyc(id){const s=data[id].status;data[id].status=s==="locked"?"active":s==="active"?"done":"active";save(data);render()}
+function render(){renderStats();renderItems()}
+render();
+</script>
+</body>
+</html>
